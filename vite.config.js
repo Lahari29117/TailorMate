@@ -4,7 +4,8 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
-  base: "/TailorMate/",
+  // Relative paths work on both GitHub Pages and Android.
+  base: "./",
 
   plugins: [
     react(),
@@ -15,8 +16,8 @@ export default defineConfig({
       includeAssets: ["favicon.ico"],
 
       manifest: {
-        name: "TailorMate",
-        short_name: "TailorMate",
+        name: "Relax Tailors",
+        short_name: "Relax Tailors",
         description: "Tailoring Shop Management App",
 
         theme_color: "#101010",
@@ -24,17 +25,17 @@ export default defineConfig({
         display: "standalone",
         orientation: "portrait",
 
-        start_url: "/TailorMate/",
-        scope: "/TailorMate/",
+        start_url: "./",
+        scope: "./",
 
         icons: [
           {
-            src: "/TailorMate/pwa-192x192.png",
+            src: "pwa-192x192.png",
             sizes: "192x192",
             type: "image/png",
           },
           {
-            src: "/TailorMate/pwa-512x512.png",
+            src: "pwa-512x512.png",
             sizes: "512x512",
             type: "image/png",
           },

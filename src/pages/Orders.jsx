@@ -6,6 +6,8 @@ import {
   CalendarDays,
   Phone,
   X,
+  Search,
+  User,
 } from "lucide-react";
 import { useAppData } from "../context/AppDataContext";
 
@@ -14,14 +16,29 @@ export default function Orders() {
 
   const [showForm, setShowForm] = useState(false);
   const [customerId, setCustomerId] = useState("");
+  const [customerSearch, setCustomerSearch] = useState("");
   const [shirts, setShirts] = useState(0);
   const [pants, setPants] = useState(0);
   const [delivery, setDelivery] = useState("");
   const [total, setTotal] = useState("");
   const [paid, setPaid] = useState("");
 
+  const selectedCustomer = customers.find(
+    (customer) => customer.id === customerId
+  );
+
+  const filteredCustomers = customers.filter((customer) => {
+    const search = customerSearch.toLowerCase().trim();
+
+    return (
+      customer.name?.toLowerCase().includes(search) ||
+      customer.phone?.toLowerCase().includes(search)
+    );
+  });
+
   function resetForm() {
     setCustomerId("");
+    setCustomerSearch("");
     setShirts(0);
     setPants(0);
     setDelivery("");
@@ -66,10 +83,6 @@ export default function Orders() {
       alert("Please enter valid payment amounts. Paid cannot exceed total.");
       return;
     }
-
-    const selectedCustomer = customers.find(
-      (customer) => customer.id === customerId
-    );
 
     if (!selectedCustomer) {
       alert("Customer not found.");
@@ -165,26 +178,83 @@ export default function Orders() {
             </button>
           </div>
 
-          {/* CUSTOMER */}
+          {/* CUSTOMER SEARCH */}
           <div>
             <label className="mb-2 block text-sm text-zinc-400">
-              Select Customer
+              Search Customer
             </label>
 
-            <select
-              required
-              value={customerId}
-              onChange={(e) => setCustomerId(e.target.value)}
-              className="w-full rounded-xl border border-zinc-700 bg-[#101010] p-3 text-white"
-            >
-              <option value="">Choose a customer</option>
+            {selectedCustomer ? (
+              <div className="flex items-center justify-between rounded-xl border border-[#D7AD62]/50 bg-[#101010] p-3">
+                <div>
+                  <p className="font-semibold">
+                    {selectedCustomer.name}
+                  </p>
+                  <p className="mt-1 text-sm text-zinc-400">
+                    {selectedCustomer.phone}
+                  </p>
+                </div>
 
-              {customers.map((customer) => (
-                <option key={customer.id} value={customer.id}>
-                  {customer.name} - {customer.phone}
-                </option>
-              ))}
-            </select>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomerId("");
+                    setCustomerSearch("");
+                  }}
+                  className="rounded-lg border border-zinc-700 px-3 py-2 text-sm text-zinc-300"
+                >
+                  Change
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center gap-3 rounded-xl border border-zinc-700 bg-[#101010] px-3">
+                  <Search size={18} className="text-[#D7AD62]" />
+
+                  <input
+                    type="text"
+                    required
+                    value={customerSearch}
+                    onChange={(e) => setCustomerSearch(e.target.value)}
+                    placeholder="Enter customer name or phone..."
+                    className="w-full bg-transparent p-3 text-white outline-none placeholder:text-zinc-500"
+                  />
+                </div>
+
+                {customerSearch.trim() !== "" && (
+                  <div className="mt-2 max-h-48 space-y-2 overflow-y-auto">
+                    {filteredCustomers.map((customer) => (
+                      <button
+                        key={customer.id}
+                        type="button"
+                        onClick={() => {
+                          setCustomerId(customer.id);
+                          setCustomerSearch("");
+                        }}
+                        className="flex w-full items-center gap-3 rounded-xl border border-zinc-800 bg-[#101010] p-3 text-left hover:border-[#D7AD62]"
+                      >
+                        <User size={18} className="text-[#D7AD62]" />
+
+                        <div>
+                          <p className="font-medium">
+                            {customer.name}
+                          </p>
+                          <p className="text-xs text-zinc-400">
+                            {customer.phone}
+                          </p>
+                        </div>
+                      </button>
+                    ))}
+
+                    {filteredCustomers.length === 0 && (
+                      <p className="p-3 text-sm text-zinc-500">
+                        No matching customers found.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
           </div>
 
           {/* QUANTITIES */}
@@ -282,7 +352,8 @@ export default function Orders() {
 
           <button
             type="submit"
-            className="w-full rounded-xl bg-[#D7AD62] p-3 font-semibold text-black"
+            disabled={!customerId}
+            className="w-full rounded-xl bg-[#D7AD62] p-3 font-semibold text-black disabled:opacity-50"
           >
             Save Order
           </button>
@@ -302,8 +373,10 @@ export default function Orders() {
             (item) => item.id === order.customerId
           );
 
-          const customerName = customer?.name || order.customerName || "Unknown Customer";
-          const customerPhone = customer?.phone || "Phone not available";
+          const customerName =
+            customer?.name || order.customerName || "Unknown Customer";
+          const customerPhone =
+            customer?.phone || "Phone not available";
           const status = paymentStatus(order);
 
           return (
@@ -311,7 +384,6 @@ export default function Orders() {
               key={order.id}
               className="rounded-2xl border border-zinc-800 bg-[#202020] p-5"
             >
-              {/* CUSTOMER DETAILS */}
               <div className="mb-5">
                 <h2 className="text-lg font-semibold">
                   {customerName}
@@ -323,7 +395,6 @@ export default function Orders() {
                 </p>
               </div>
 
-              {/* ORDER QUANTITIES */}
               <div className="mb-4 grid grid-cols-2 gap-3">
                 <div className="rounded-xl bg-[#101010] p-3">
                   <p className="text-xs text-zinc-400">Shirts</p>
@@ -340,17 +411,17 @@ export default function Orders() {
                 </div>
               </div>
 
-              {/* DELIVERY DATE */}
               <div className="mb-4 flex items-center gap-2 text-sm text-zinc-400">
                 <CalendarDays size={16} className="text-[#D7AD62]" />
                 Delivery: {formatDate(order.delivery)}
               </div>
 
-              {/* PAYMENT DETAILS */}
               <div className="space-y-3 border-t border-zinc-800 pt-4 text-sm">
                 <div className="flex justify-between">
                   <span className="text-zinc-400">Total Amount</span>
-                  <span>₹{Number(order.total || 0).toLocaleString("en-IN")}</span>
+                  <span>
+                    ₹{Number(order.total || 0).toLocaleString("en-IN")}
+                  </span>
                 </div>
 
                 <div className="flex justify-between">

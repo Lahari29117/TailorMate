@@ -18,7 +18,6 @@ const initialData = {
   measurements: [],
 };
 
-// Open IndexedDB
 function openDatabase() {
   return new Promise((resolve, reject) => {
     if (!("indexedDB" in window)) {
@@ -41,20 +40,16 @@ function openDatabase() {
   });
 }
 
-// Read saved data
 function readDatabase(db) {
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(STORE_NAME, "readonly");
-    const request = transaction
-      .objectStore(STORE_NAME)
-      .get(STORAGE_KEY);
+    const request = transaction.objectStore(STORE_NAME).get(STORAGE_KEY);
 
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
 }
 
-// Save data
 function writeDatabase(db, data) {
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(STORE_NAME, "readwrite");
@@ -71,7 +66,6 @@ export function AppDataProvider({ children }) {
   const [data, setData] = useState(initialData);
   const [ready, setReady] = useState(false);
 
-  // Load existing data and migrate localStorage if needed
   useEffect(() => {
     let active = true;
     let database;
@@ -82,7 +76,6 @@ export function AppDataProvider({ children }) {
 
         let savedData = await readDatabase(database);
 
-        // First-time migration from localStorage
         if (!savedData) {
           const oldData = localStorage.getItem(STORAGE_KEY);
 
@@ -101,7 +94,6 @@ export function AppDataProvider({ children }) {
       } catch (error) {
         console.error("IndexedDB loading failed:", error);
 
-        // Fallback to existing localStorage data
         try {
           const oldData = localStorage.getItem(STORAGE_KEY);
 
@@ -115,9 +107,7 @@ export function AppDataProvider({ children }) {
           console.error("Storage fallback failed:", fallbackError);
         }
       } finally {
-        if (active) {
-          setReady(true);
-        }
+        if (active) setReady(true);
       }
     }
 
@@ -129,7 +119,6 @@ export function AppDataProvider({ children }) {
     };
   }, []);
 
-  // Automatically save changes to IndexedDB
   useEffect(() => {
     if (!ready) return;
 
@@ -157,6 +146,21 @@ export function AppDataProvider({ children }) {
           createdAt: new Date().toISOString(),
         },
       ],
+    }));
+  }
+
+  function deleteCustomer(customerId) {
+    setData((previous) => ({
+      ...previous,
+      customers: previous.customers.filter(
+        (customer) => customer.id !== customerId
+      ),
+      orders: previous.orders.filter(
+        (order) => order.customerId !== customerId
+      ),
+      measurements: previous.measurements.filter(
+        (measurement) => measurement.customerId !== customerId
+      ),
     }));
   }
 
@@ -188,13 +192,30 @@ export function AppDataProvider({ children }) {
     }));
   }
 
+  function updateMeasurement(measurementId, updates) {
+    setData((previous) => ({
+      ...previous,
+      measurements: previous.measurements.map((measurement) =>
+        measurement.id === measurementId
+          ? {
+              ...measurement,
+              ...updates,
+              updatedAt: new Date().toISOString(),
+            }
+          : measurement
+      ),
+    }));
+  }
+
   const value = {
     customers: data.customers,
     orders: data.orders,
     measurements: data.measurements,
     addCustomer,
+    deleteCustomer,
     addOrder,
     addMeasurement,
+    updateMeasurement,
     ready,
   };
 

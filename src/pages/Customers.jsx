@@ -8,56 +8,18 @@ import {
   X,
   ArrowLeft,
   Search,
+  Trash2,
+  Camera,
 } from "lucide-react";
 import { useAppData } from "../context/AppDataContext";
 
-const shirtFields = [
-  ["neck", "Neck"],
-  ["chest", "Chest"],
-  ["shoulder", "Shoulder"],
-  ["sleeve", "Sleeve"],
-  ["length", "Shirt Length"],
-  ["waist", "Waist"],
-  ["cuff", "Cuff"],
-];
-
-const pantFields = [
-  ["waist", "Waist"],
-  ["hip", "Hip"],
-  ["thigh", "Thigh"],
-  ["knee", "Knee"],
-  ["bottom", "Bottom"],
-  ["length", "Pant Length"],
-  ["inseam", "Inseam"],
-];
-
-function MeasurementCard({ title, fields, values, unit }) {
-  return (
-    <div className="rounded-xl border border-zinc-800 bg-[#101010] p-4">
-      <h3 className="mb-4 font-semibold text-[#D7AD62]">
-        {title}
-      </h3>
-
-      <div className="grid grid-cols-2 gap-4">
-        {fields.map(([field, label]) => (
-          <div key={field}>
-            <p className="text-xs text-zinc-500">{label}</p>
-            <p className="mt-1 font-medium text-white">
-              {values?.[field] !== "" &&
-              values?.[field] !== undefined &&
-              values?.[field] !== null
-                ? `${values[field]} ${unit || "in"}`
-                : "—"}
-            </p>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export default function Customers() {
-  const { customers, addCustomer, measurements } = useAppData();
+  const {
+    customers,
+    addCustomer,
+    measurements,
+    deleteCustomer,
+  } = useAppData();
 
   const [showForm, setShowForm] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
@@ -80,15 +42,19 @@ export default function Customers() {
     setShowForm(false);
   }
 
-  const customerMeasurements = selectedCustomer
-    ? measurements
-        .filter((item) => item.customerId === selectedCustomer.id)
-        .sort(
-          (a, b) =>
-            new Date(b.date || b.createdAt) -
-            new Date(a.date || a.createdAt)
-        )
-    : [];
+  function handleDelete(customer) {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete ${customer.name}?\n\nThis will also permanently delete this customer's orders and measurement records.`
+    );
+
+    if (!confirmed) return;
+
+    deleteCustomer(customer.id);
+
+    if (selectedCustomer?.id === customer.id) {
+      setSelectedCustomer(null);
+    }
+  }
 
   const filteredCustomers = customers.filter((customer) => {
     const search = searchTerm.trim().toLowerCase();
@@ -98,6 +64,16 @@ export default function Customers() {
       customer.phone.toLowerCase().includes(search)
     );
   });
+
+  const customerMeasurements = selectedCustomer
+    ? measurements
+        .filter((item) => item.customerId === selectedCustomer.id)
+        .sort(
+          (a, b) =>
+            new Date(b.updatedAt || b.date || b.createdAt) -
+            new Date(a.updatedAt || a.date || a.createdAt)
+        )
+    : [];
 
   if (selectedCustomer) {
     return (
@@ -131,72 +107,57 @@ export default function Customers() {
           </div>
         </div>
 
-        {/* MEASUREMENTS */}
+        {/* MEASUREMENT PHOTOS */}
         <section>
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-lg font-semibold">
               <Ruler className="text-[#D7AD62]" size={20} />
-              Measurements
+              Measurement Photos
             </h2>
 
             <span className="text-xs text-zinc-500">
-              {customerMeasurements.length} records
+              {customerMeasurements.filter(
+                (record) => record.photoDataUrl
+              ).length} photos
             </span>
           </div>
 
-          {customerMeasurements.length === 0 ? (
+          {customerMeasurements.filter(
+            (record) => record.photoDataUrl
+          ).length === 0 ? (
             <div className="rounded-xl border border-zinc-800 bg-[#202020] p-5 text-center text-sm text-zinc-400">
-              No measurements saved yet.
+              <Camera size={30} className="mx-auto mb-3 text-[#D7AD62]" />
+              No measurement photo saved yet.
 
               <p className="mt-2 text-xs">
-                Add measurements from the Measurements section.
+                Add a photo from the Measurements section.
               </p>
             </div>
           ) : (
-            <div className="space-y-5">
-              {customerMeasurements.map((record) => (
-                <div
-                  key={record.id}
-                  className="rounded-2xl border border-zinc-800 bg-[#202020] p-4"
-                >
-                  <div className="mb-4 flex items-center justify-between gap-2">
-                    <div>
-                      <h3 className="font-semibold">
-                        Measurement Version {record.version || 1}
-                      </h3>
-
-                      <p className="mt-1 text-xs text-zinc-500">
-                        Last updated:{" "}
-                        {new Date(
-                          record.updatedAt ||
-                          record.date ||
-                          record.createdAt
-                        ).toLocaleDateString()}
-                      </p>
-                    </div>
-
-                    <span className="rounded-lg bg-[#D7AD62]/10 px-3 py-1 text-xs text-[#D7AD62]">
-                      {record.unit || "in"}
-                    </span>
-                  </div>
-
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <MeasurementCard
-                      title="Shirt Measurements"
-                      fields={shirtFields}
-                      values={record.shirt}
-                      unit={record.unit}
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {customerMeasurements
+                .filter((record) => record.photoDataUrl)
+                .map((record) => (
+                  <div
+                    key={record.id}
+                    className="overflow-hidden rounded-2xl border border-zinc-800 bg-[#202020] p-3"
+                  >
+                    <img
+                      src={record.photoDataUrl}
+                      alt={`${selectedCustomer.name}'s measurement record`}
+                      className="max-h-96 w-full rounded-xl object-contain"
                     />
 
-                    <MeasurementCard
-                      title="Pant Measurements"
-                      fields={pantFields}
-                      values={record.pant}
-                      unit={record.unit}
-                    />
+                    <p className="mt-3 text-xs text-zinc-400">
+                      Last updated:{" "}
+                      {new Date(
+                        record.updatedAt ||
+                        record.date ||
+                        record.createdAt
+                      ).toLocaleDateString()}
+                    </p>
                   </div>
-                </div>
-              ))}
+                ))}
             </div>
           )}
         </section>
@@ -302,26 +263,10 @@ export default function Customers() {
       {/* CUSTOMER CARDS */}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {filteredCustomers.map((customer) => {
-          const customerMeasurements = measurements.filter(
-            (item) => item.customerId === customer.id
-          );
-
-          const hasShirt = customerMeasurements.some((item) =>
-            Object.values(item.shirt || {}).some(
-              (value) => value !== "" &&
-                value !== null &&
-                value !== undefined &&
-                Number(value) > 0
-            )
-          );
-
-          const hasPant = customerMeasurements.some((item) =>
-            Object.values(item.pant || {}).some(
-              (value) => value !== "" &&
-                value !== null &&
-                value !== undefined &&
-                Number(value) > 0
-            )
+          const hasPhoto = measurements.some(
+            (item) =>
+              item.customerId === customer.id &&
+              Boolean(item.photoDataUrl)
           );
 
           return (
@@ -347,43 +292,41 @@ export default function Customers() {
                 </div>
               </div>
 
-              {/* MEASUREMENT AVAILABILITY */}
+              {/* MEASUREMENT PHOTO STATUS */}
               <div className="mb-5 flex items-center justify-between gap-2 border-t border-zinc-800 pt-4">
                 <span className="flex items-center gap-2 text-sm text-zinc-400">
-                  <Ruler size={16} />
-                  Measurements
+                  <Camera size={16} />
+                  Measurement Photo
                 </span>
 
-                <div className="flex gap-2">
-                  <span
-                    className={`rounded-lg px-2 py-1 text-xs ${
-                      hasShirt
-                        ? "bg-green-500/10 text-green-400"
-                        : "bg-zinc-700 text-zinc-400"
-                    }`}
-                  >
-                    Shirt {hasShirt ? "✓" : "—"}
-                  </span>
-
-                  <span
-                    className={`rounded-lg px-2 py-1 text-xs ${
-                      hasPant
-                        ? "bg-green-500/10 text-green-400"
-                        : "bg-zinc-700 text-zinc-400"
-                    }`}
-                  >
-                    Pant {hasPant ? "✓" : "—"}
-                  </span>
-                </div>
+                <span
+                  className={`rounded-lg px-2 py-1 text-xs ${
+                    hasPhoto
+                      ? "bg-green-500/10 text-green-400"
+                      : "bg-zinc-700 text-zinc-400"
+                  }`}
+                >
+                  {hasPhoto ? "Saved ✓" : "Not added"}
+                </span>
               </div>
 
               {/* VIEW DETAILS */}
               <button
                 type="button"
                 onClick={() => setSelectedCustomer(customer)}
-                className="w-full rounded-xl border border-[#D7AD62]/50 bg-[#D7AD62]/10 p-3 text-sm font-semibold text-[#D7AD62] transition hover:bg-[#D7AD62]/20"
+                className="mb-3 w-full rounded-xl border border-[#D7AD62]/50 bg-[#D7AD62]/10 p-3 text-sm font-semibold text-[#D7AD62] transition hover:bg-[#D7AD62]/20"
               >
                 View Customer Details →
+              </button>
+
+              {/* DELETE CUSTOMER */}
+              <button
+                type="button"
+                onClick={() => handleDelete(customer)}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-500/5 p-3 text-sm font-semibold text-red-400 transition hover:bg-red-500/10"
+              >
+                <Trash2 size={16} />
+                Delete Customer
               </button>
             </div>
           );
